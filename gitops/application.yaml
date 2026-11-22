@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podcamily
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Camilyyyy/argo-cd-pods.git
+    targetRevision: master
+    path: deploy
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podcamily
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: mongo-express
+      namespace: podcamily
+      jsonPointers:
+        - /spec/replicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
