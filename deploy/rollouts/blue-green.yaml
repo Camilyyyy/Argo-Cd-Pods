@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: mongo-express-blue-green
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: mongo-express-blue-green
+  strategy:
+    blueGreen:
+      activeService: mongo-express-active
+      previewService: mongo-express-preview
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 120
+  template:
+    metadata:
+      labels:
+        app: mongo-express-blue-green
+    spec:
+      containers:
+        - name: mongo-express
+          image: mongo-express-rollouts:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ME_CONFIG_MONGODB_URL
+              value: mongodb://mongodb:27017
+            - name: ME_CONFIG_BASICAUTH
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 8081
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 400m
+              memory: 256Mi

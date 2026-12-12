@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podcamily-progressive
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Camilyyyy/Argo-Cd-Pods.git
+    targetRevision: master
+    path: overlays/progressive
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podcamily-progressive
+  ignoreDifferences:
+    - group: argoproj.io
+      kind: Rollout
+      jsonPointers:
+        - /spec/replicas
+    - kind: Service
+      jsonPointers:
+        - /spec/selector/rollouts-pod-template-hash
+    - group: traefik.io
+      kind: TraefikService
+      name: mongo-express-canary
+      jqPathExpressions:
+        - .spec.weighted.services[].weight
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true

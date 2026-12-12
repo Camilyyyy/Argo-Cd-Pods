@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express-stable
+spec:
+  selector:
+    app: mongo-express-canary
+  ports:
+    - port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express-candidate
+spec:
+  selector:
+    app: mongo-express-canary
+  ports:
+    - port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express-active
+spec:
+  selector:
+    app: mongo-express-blue-green
+  ports:
+    - port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express-preview
+spec:
+  selector:
+    app: mongo-express-blue-green
+  ports:
+    - port: 80
+      targetPort: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: mongo-express-canary
+spec:
+  weighted:
+    services:
+      - name: mongo-express-stable
+        port: 80
+      - name: mongo-express-candidate
+        port: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mongo-express-rollouts
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`canary.pods.localhost`)
+      services:
+        - kind: TraefikService
+          name: mongo-express-canary
+    - kind: Rule
+      match: Host(`active.pods.localhost`)
+      services:
+        - name: mongo-express-active
+          port: 80
+    - kind: Rule
+      match: Host(`preview.pods.localhost`)
+      services:
+        - name: mongo-express-preview
+          port: 80
