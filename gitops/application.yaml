@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/Camilyyyy/argo-cd-pods.git
-    targetRevision: master
+    targetRevision: main
     path: deploy
   destination:
     server: https://kubernetes.default.svc

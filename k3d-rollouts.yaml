@@ -1,0 +1,17 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: podcamily-rollouts
+image: rancher/k3s:v1.32.5-k3s1
+servers: 1
+agents: 0
+options:
+  k3d:
+    wait: true
+  kubeconfig:
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false
+ports:
+  - port: 127.0.0.1:30191:80
+    nodeFilters:
+      - loadbalancer

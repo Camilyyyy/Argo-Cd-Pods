@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: mongo-express-canary
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: mongo-express-canary
+  strategy:
+    canary:
+      stableService: mongo-express-stable
+      canaryService: mongo-express-candidate
+      maxUnavailable: 0
+      maxSurge: 100%
+      trafficRouting:
+        traefik:
+          weightedTraefikServiceName: mongo-express-canary
+      steps:
+        - setWeight: 20
+        - pause: {duration: 60s}
+        - pause: {}
+        - setWeight: 40
+        - pause: {duration: 60s}
+        - pause: {}
+        - setWeight: 60
+        - pause: {duration: 60s}
+        - pause: {}
+        - setWeight: 80
+        - pause: {duration: 60s}
+        - pause: {}
+        - setWeight: 100
+  template:
+    metadata:
+      labels:
+        app: mongo-express-canary
+    spec:
+      containers:
+        - name: mongo-express
+          image: mongo-express-rollouts:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ME_CONFIG_MONGODB_URL
+              value: mongodb://mongodb:27017
+            - name: ME_CONFIG_BASICAUTH
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 8081
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 400m
+              memory: 256Mi
